@@ -8,7 +8,8 @@ Pour une vue d'ensemble du projet, commencer par [`docs/ABOUT.md`](./docs/ABOUT.
 
 ```
 sentinel/
-├── backend/      # Tout le backend (FastAPI)  → README dans le dossier
+├── api/          # Fake API standalone pour le frontend  → README dans le dossier
+├── backend/      # Le backend réel (FastAPI)  → README dans le dossier
 ├── frontend/     # Les quatre portails (Next.js)  → README dans le dossier
 ├── docs/
 │   ├── ABOUT.md
@@ -22,6 +23,7 @@ sentinel/
 
 | Dossier | Contenu | README |
 |---|---|---|
+| `api/` | Fake API pour le développement frontend | [api/README.md](./api/README.md) |
 | `backend/` | Architecture du backend | [backend/README.md](./backend/README.md) |
 | `frontend/` | Architecture du frontend | [frontend/README.md](./frontend/README.md) |
 
