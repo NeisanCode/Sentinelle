@@ -6,6 +6,8 @@ from typing import Any
 import cv2
 import numpy as np
 
+from app.core.config import get_settings
+
 
 class FacialRecognitionService:
     """Business logic for face detection on image frames.
@@ -18,20 +20,38 @@ class FacialRecognitionService:
     def __init__(self) -> None:
         self._engine = None
 
+    def _load_cpu_config(self) -> tuple[list[str], int, tuple[int, int]]:
+        """CPU inference config."""
+        providers = ["CPUExecutionProvider"]
+        ctx_id = -1
+        det_size = (640, 640)
+        return providers, ctx_id, det_size
+
+    def _load_gpu_config(self) -> tuple[list[tuple[str, dict[str, int]] | str], int, tuple[int, int]]:
+        """NVIDIA GPU (CUDA) inference config."""
+        providers: list[tuple[str, dict[str, int]] | str] = [
+            ("CUDAExecutionProvider", {"device_id": 0}),
+            "CPUExecutionProvider",  # runtime fallback if CUDA provider fails at init
+        ]
+        ctx_id = 0
+        det_size = (640, 640)
+        return providers, ctx_id, det_size
+
     def _get_engine(self):
         # Lazy import/init so the API can boot without loading the model unless needed.
         if self._engine is None:
             from insightface.app import FaceAnalysis
 
-            app = FaceAnalysis(
-                name="buffalo_l",
-                providers=[
-                    ("CUDAExecutionProvider", {"device_id": 0}),
-                    "CPUExecutionProvider",
-                ],
-            )
-            # ctx_id=0 prefers GPU when available; provider list handles CPU fallback.
-            app.prepare(ctx_id=0, det_size=(640, 640))
+            settings = get_settings()
+            device = settings.face_inference_device
+
+            if device == "gpu":
+                providers, ctx_id, det_size = self._load_gpu_config()
+            else:
+                providers, ctx_id, det_size = self._load_cpu_config()
+
+            app = FaceAnalysis(name="buffalo_l", providers=providers)
+            app.prepare(ctx_id=ctx_id, det_size=det_size)
             self._engine = app
         return self._engine
 

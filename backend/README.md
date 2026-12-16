@@ -67,9 +67,16 @@ Cela crée l'environnement virtuel et installe les dépendances définies dans `
 
 ## Configuration
 
-L'API lit ses variables depuis un fichier `.env` placé dans `backend/.env` (voir `app/core/config.py`).
+L'API lit ses variables depuis le fichier `.env` **à la racine du projet** (source de vérité unique, voir `app/core/config.py`).
 
-Exemple de variables (adaptées depuis la racine du projet / `docker-compose.yml`) :
+Créer ce fichier depuis l'exemple si besoin :
+
+```bash
+# depuis la racine du projet
+cp .env.example .env
+```
+
+Exemple de variables :
 
 ```env
 POSTGRES_USER=postgres
@@ -77,6 +84,9 @@ POSTGRES_PASSWORD=postgres
 POSTGRES_DB=sentinelle_vector
 POSTGRES_PORT=5432
 POSTGRES_HOST=localhost
+
+# Inférence reconnaissance faciale : "cpu" ou "gpu" (NVIDIA CUDA uniquement)
+FACE_INFERENCE_DEVICE=cpu
 ```
 
 Pour démarrer la base PostgreSQL + pgvector avec Docker (depuis `backend/`) :
@@ -85,24 +95,29 @@ Pour démarrer la base PostgreSQL + pgvector avec Docker (depuis `backend/`) :
 docker compose up -d
 ```
 
-## Lancer l'API (développement)
+## Lancer le serveur backend (API)
 
-Depuis le dossier `backend/` :
+> Toutes les commandes ci-dessous doivent être exécutées depuis le dossier `backend/`.
 
 ```bash
+cd backend
+uv sync
 uv run fastapi dev app/main.py
 ```
 
-L'API est disponible par défaut sur `http://localhost:8000`.
+Le serveur FastAPI démarre sur `http://localhost:8000` (port par défaut).
 
-- Endpoint de santé : `GET /`  
+- Endpoint de santé : `http://localhost:8000/`
 - Documentation Swagger : `http://localhost:8000/docs`
 
 Alternative (Uvicorn) :
 
 ```bash
+cd backend
 uv run uvicorn app.main:app --reload
 ```
+
+Ne pas lancer la commande depuis la racine du projet avec `backend/app/main.py` : l'import Python `app.*` attend que le répertoire courant soit `backend/`.
 
 ## Lancer la démo de reconnaissance faciale
 

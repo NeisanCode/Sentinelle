@@ -1,12 +1,13 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 from urllib.parse import quote
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# config.py est dans backend/, le .env est à la racine du projet
-ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+# Load config from the project root .env (single source of truth for the whole app)
+ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 
 
 class Settings(BaseSettings):
@@ -18,9 +19,12 @@ class Settings(BaseSettings):
 
     postgres_user: str = "postgres"
     postgres_password: SecretStr  # obligatoire
-    postgres_db: str = "appdb"
+    postgres_db: str = "sentinelle_vector"
     postgres_host: str = "localhost"
     postgres_port: int = 5432
+
+    # "cpu" or "gpu" (NVIDIA CUDA only)
+    face_inference_device: Literal["cpu", "gpu"] = "cpu"
 
     @property
     def database_url(self) -> str:
@@ -34,4 +38,4 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    return Settings()  # pyright: ignore[reportCallIssue]
