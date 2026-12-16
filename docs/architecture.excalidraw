@@ -329,8 +329,8 @@
         "type": 3
       },
       "seed": 265862674,
-      "version": 2,
-      "versionNonce": 1602289460,
+      "version": 16,
+      "versionNonce": 823377891,
       "isDeleted": false,
       "boundElements": [
         {
@@ -342,7 +342,7 @@
           "type": "arrow"
         }
       ],
-      "updated": 1797172056089,
+      "updated": 1797368142921,
       "link": null,
       "locked": false,
       "index": "a9"
@@ -350,9 +350,9 @@
     {
       "id": "cam_t",
       "type": "text",
-      "x": 80.52499999999999,
+      "x": 89.148681640625,
       "y": 203.75,
-      "width": 158.95000000000002,
+      "width": 141.70263671875,
       "height": 42.5,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -366,11 +366,11 @@
       "frameId": null,
       "roundness": null,
       "seed": 132847737,
-      "version": 2,
-      "versionNonce": 343457292,
+      "version": 17,
+      "versionNonce": 668918317,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1797172056089,
+      "updated": 1797368142931,
       "link": null,
       "locked": false,
       "text": "Caméras Hikvision\n(RTSP / ONVIF)",
@@ -1867,10 +1867,10 @@
     {
       "id": "a_rtsp",
       "type": "arrow",
-      "x": 270,
+      "x": 270.8928127328395,
       "y": 225,
-      "width": 120,
-      "height": 0,
+      "width": 118.12211622903635,
+      "height": 2.842170943040401e-14,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -1883,11 +1883,11 @@
       "frameId": null,
       "roundness": null,
       "seed": 854478761,
-      "version": 2,
-      "versionNonce": 819204876,
+      "version": 17,
+      "versionNonce": 1939432227,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1797172056090,
+      "updated": 1797368142933,
       "link": null,
       "locked": false,
       "points": [
@@ -1896,8 +1896,8 @@
           0
         ],
         [
-          120,
-          0
+          118.12211622903635,
+          -2.842170943040401e-14
         ]
       ],
       "lastCommittedPoint": null,

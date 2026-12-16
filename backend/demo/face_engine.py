@@ -8,9 +8,12 @@ class FaceEngine:
     def __init__(self, model_name: str = 'buffalo_l', det_size=(640, 640)):
         self.app = FaceAnalysis(
             name=model_name,
-            providers=['CPUExecutionProvider']
+            providers=[
+                ('CUDAExecutionProvider', {'device_id': 0}),
+                'CPUExecutionProvider',   # fallback
+            ],
         )
-        self.app.prepare(ctx_id=-1, det_size=det_size)
+        self.app.prepare(ctx_id=0, det_size=det_size)   # 0 = first GPU (was -1 = CPU)
 
     # ------------------------------------------------------------------
     # 1. DÉTECTION

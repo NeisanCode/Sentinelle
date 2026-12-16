@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Frontend — SENTINEL
 
-## Getting Started
+Interface web du projet SENTINEL, construite avec **Next.js** (App Router) et **TypeScript**.
 
-First, run the development server:
+L'application frontend est en phase de démarrage : la page d'accueil interroge actuellement l'API backend (`GET /`) et affiche son statut.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Stack
+
+- Next.js 16 (App Router)
+- React 19
+- TypeScript
+- Tailwind CSS v4
+- ESLint
+- Gestionnaire de paquets : `pnpm`
+
+## Structure du dossier
+
+```text
+frontend/
+├── app/                    # App Router (routes, layout, styles globaux)
+│   ├── layout.tsx          # Layout racine (polices Geist, structure HTML)
+│   ├── page.tsx            # Page d'accueil (affiche le statut de l'API)
+│   ├── globals.css         # Styles globaux
+│   └── favicon.ico
+├── public/                 # Fichiers statiques publics
+├── next.config.ts          # Configuration Next.js
+├── eslint.config.mjs       # Configuration ESLint
+├── tsconfig.json           # Configuration TypeScript
+├── package.json            # Scripts et dépendances
+├── pnpm-lock.yaml
+└── README.md
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+> Le projet utilise le dossier `app/` (et non `src/`) comme racine applicative.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Prérequis
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- [Node.js](https://nodejs.org/) (version compatible avec Next.js 16)
+- [pnpm](https://pnpm.io/) (la version du projet est indiquée dans `package.json`)
 
-## Learn More
+## Installation
 
-To learn more about Next.js, take a look at the following resources:
+Depuis le dossier `frontend/` :
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+pnpm install
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Configuration (API backend)
 
-## Deploy on Vercel
+La page d'accueil appelle l'API backend via la variable d'environnement :
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `NEXT_PUBLIC_API_URL` (optionnelle)
+- Valeur par défaut : `http://localhost:8000`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Exemple (`frontend/.env.local`) :
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8000
+```
+
+Assurez-vous que le backend est lancé pour voir le statut de l'API sur la page d'accueil.
+
+## Lancer le frontend (développement)
+
+Depuis le dossier `frontend/` :
+
+```bash
+pnpm dev
+```
+
+Puis ouvrir [http://localhost:3000](http://localhost:3000).
+
+## Scripts disponibles
+
+```bash
+pnpm dev      # Lance le serveur de développement Next.js
+pnpm build    # Build de production
+pnpm start    # Lance le serveur en mode production (après build)
+pnpm lint     # Vérifie le code avec ESLint
+```
+
+## Notes de développement
+
+- Le frontend utilise l'App Router (`frontend/app`).
+- `app/page.tsx` est un composant client (`"use client"`) qui récupère l'état du backend au chargement.
+- Les styles globaux sont définis dans `app/globals.css` (Tailwind CSS v4).
