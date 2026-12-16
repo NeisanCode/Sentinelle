@@ -6,15 +6,17 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "alembic~=1.18.0",
+    "cryptography>=51.0.1",
     "fastapi[standard]>=0.168.0",
     "insightface>=2.1",
-    "numpy>=2.5.5",
-    "onnxruntime-gpu<1.24",
+    "minio>=7.2.20",
+    "onvif-zeep>=0.2.12",
     "opencv-python>=5.1.0.95",
     "opencv-python-headless>=5.1.0.95",
     "pgvector>=0.5.1",
     "psycopg[binary,pool]>=3.3.10",
     "pydantic-settings>=2.16.4",
+    "redis>=8.2.1",
     "sqlalchemy>=2.1.10",
 ]
 
@@ -42,6 +44,12 @@ indent-style = "space"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "pyrefly>=1.5.3",
+    "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
