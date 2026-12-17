@@ -1,5 +1,4 @@
 import cv2
-import numpy as np
 from face_engine import FaceEngine
 from face_store import JsonFaceStore
 

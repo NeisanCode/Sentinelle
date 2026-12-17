@@ -3,6 +3,7 @@
 API backend du projet SENTINEL, construite avec **FastAPI** (Python).
 
 Le backend couvre actuellement deux parties :
+
 - une **API HTTP** minimale (point d'entrée FastAPI) ;
 - une **démo locale de reconnaissance faciale** (webcam) basée sur InsightFace/ONNX.
 
@@ -130,6 +131,7 @@ uv run main.py
 ```
 
 Commandes clavier dans la fenêtre vidéo :
+
 - `e` : enrôler le visage le plus proche (saisie du nom dans le terminal)
 - `d` : supprimer un nom de la base locale
 - `q` : quitter
