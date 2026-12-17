@@ -35,10 +35,13 @@ api/
 ```bash
 cd api
 uv sync
-cp .env.example .env
+# Configure the project root .env (single source of truth for the whole repo)
+cp ../.env.example ../.env   # from repo root, only if you don't have one yet
 cd ..
 api/.venv/bin/python -m uvicorn api.main:app --reload --port 8000
 ```
+
+The API reads its configuration from the project root `.env` (see `api/core/config.py`).
 
 Open <http://localhost:8000/docs>.
 
