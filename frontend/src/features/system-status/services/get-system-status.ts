@@ -6,7 +6,7 @@ import type { SystemStatus } from "@/features/system-status/types/system-status"
  * Kept in a feature service so UI components don't talk to the API directly.
  */
 export async function getSystemStatus(): Promise<SystemStatus> {
-  return apiClient.get<SystemStatus>("/api/v1/health", {
+  return apiClient.get<SystemStatus>("/", {
     // Status should reflect the current backend state.
     cache: "no-store",
   });
