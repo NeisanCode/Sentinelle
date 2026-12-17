@@ -63,7 +63,7 @@ CREATE TABLE public.students (
 | `settings` | Seuils de décision et modèle actif | Module de reconnaissance |
 | `students` | Référentiel d'identité pour la jointure | API externe elle-même |
 
-**Le module lit `cameras` et `settings`** (via vue ou Redis). **`students` reste interne** : le module ne connaît que `person_id`, l'API externe joint avec le nom.
+**Le module lit** `cameras` **et** `settings` (via vue ou Redis). `students` **reste interne** : le module ne connaît que `person_id`, l'API externe joint avec le nom.
 
 ---
 
@@ -224,13 +224,12 @@ students (id, matricule, nom, classe)
 cameras + settings (contexte de la détection : zone, rôle, seuils)
 ```
 
-**Le module ne voit jamais `students`.** Il publie un `person_id` dans ses événements ; l'API externe fait la jointure avec `students` pour afficher le nom dans les portails.
+**Le module ne voit jamais** `students`**.** Il publie un `person_id` dans ses événements ; l'API externe fait la jointure avec `students` pour afficher le nom dans les portails.
 
-**Le module lit `cameras` et `settings`** (via vue ou Redis) pour savoir quoi ingérer et comment classer ses détections.
+**Le module lit** `cameras` **et** `settings` (via vue ou Redis) pour savoir quoi ingérer et comment classer ses détections.
 
 ---
 
 ## 8. Le principe à retenir
 
 **L'API externe possède la configuration et l'identité. Le module possède les gabarits biométriques.** Le module lit `cameras` et `settings`, publie des événements sur Redis, et l'API externe consomme et joint `person_id → students`. Aucun des deux ne déborde sur le rôle de l'autre.
-```
