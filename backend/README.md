@@ -57,6 +57,10 @@ backend/
 - Une webcam (pour la démo de reconnaissance faciale)
 
 ## Installation
+Installer uv
+```
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
 
 Depuis le dossier `backend/` :
 
