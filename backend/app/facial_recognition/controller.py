@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import logging
+
 from fastapi import WebSocket, WebSocketDisconnect
+from starlette.websockets import WebSocketDisconnected
 
 from app.facial_recognition.service import FacialRecognitionService
+
+logger = logging.getLogger(__name__)
 
 
 class FacialRecognitionController:
@@ -46,15 +51,25 @@ class FacialRecognitionController:
                 try:
                     result = self.service.process_frame(payload)
                     await websocket.send_json(result)
+                except (WebSocketDisconnect, WebSocketDisconnected):
+                    # Client disconnected while we were processing/sending.
+                    break
                 except ValueError as exc:
-                    await websocket.send_json({"type": "error", "message": str(exc)})
+                    try:
+                        await websocket.send_json({"type": "error", "message": str(exc)})
+                    except (WebSocketDisconnect, WebSocketDisconnected):
+                        break
                 except Exception:
                     # Keep the socket alive for the next frame; client can decide to stop.
-                    await websocket.send_json(
-                        {
-                            "type": "error",
-                            "message": "Failed to process frame for face detection.",
-                        }
-                    )
-        except WebSocketDisconnect:
+                    logger.exception("Failed to process frame for face detection")
+                    try:
+                        await websocket.send_json(
+                            {
+                                "type": "error",
+                                "message": "Failed to process frame for face detection.",
+                            }
+                        )
+                    except (WebSocketDisconnect, WebSocketDisconnected):
+                        break
+        except (WebSocketDisconnect, WebSocketDisconnected):
             return
