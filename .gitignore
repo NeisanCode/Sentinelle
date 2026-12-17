@@ -7,3 +7,6 @@ __pycache__/
 *.py[cod]
 .uv-cache/
 .ruff_cache/
+
+# Temporary folders
+temp

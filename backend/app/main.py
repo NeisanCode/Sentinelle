@@ -2,6 +2,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.facial_recognition.route import router as facial_recognition_router
+from app.health.route import router as health_router
+
+APP_VERSION = "0.1.0"
 
 app = FastAPI()
 
@@ -18,6 +21,7 @@ app.add_middleware(
     allow_headers=["*"],  # Allow all request headers
 )
 
+app.include_router(health_router)
 app.include_router(facial_recognition_router)
 
 
@@ -25,6 +29,11 @@ app.include_router(facial_recognition_router)
 def home():
     return {
         "service": "my-api",
-        "version": "0.1.0",
+        "version": APP_VERSION,
         "status": "ok",
     }
+
+
+@app.get("/json/version")
+def get_version() -> dict[str, str]:
+    return {"version": APP_VERSION}

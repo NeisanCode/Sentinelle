@@ -16,9 +16,6 @@ class Base(DeclarativeBase):
     pass
 
 
-# ============================================================
-# Enums
-# ============================================================
 
 class CameraRole(StrEnum):
     ENTRANCE = "entrance"
@@ -27,9 +24,6 @@ class CameraRole(StrEnum):
     ROOM = "room"
 
 
-# ============================================================
-# Models — owned by the external API
-# ============================================================
 
 class Camera(Base):
     __tablename__ = "cameras"
