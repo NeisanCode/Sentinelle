@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Sentinelle Admin — Supervision biométrique',
+  title: 'Sentinelle',
   description: 'Console de supervision des caméras, alertes, identités et conformité.',
   generator: 'Sentinelle Admin',
   icons: {
