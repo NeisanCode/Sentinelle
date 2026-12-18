@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentinelle Admin — Plateforme de Supervision Biométrique & Conformité</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            border: '#27272a',
+            background: '#09090b',
+            surface: '#0c0c0e',
+            card: '#18181b',
+          },
+        },
+      },
+    };
+  </script>
+  <!-- React 18 & ReactDOM CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel Standalone CDN for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    html, body {
+      background-color: #09090b;
+      color: #fafafa;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Custom subtle dark scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+    body { line-height: 1.5; }
+    [class~="text-zinc-400"] { color: #b4b4bc !important; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+    @media (max-width: 639px) {
+      main { padding: 1rem !important; }
+      .overflow-x-auto table { min-width: 700px; }
+      header { gap: 0.5rem !important; }
+      header > div:last-child { gap: 0.375rem !important; }
+      header .relative > div.absolute { max-width: calc(100vw - 1.5rem); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+    /* Subtle live camera scanline effect */
+    .cam-grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(39, 39, 42, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(39, 39, 42, 0.35) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    /* Custom range input styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #27272a;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #fafafa;
+      border: 2px solid #09090b;
+      cursor: pointer;
+      box-shadow: 0 0 0 1px #52525b;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-50 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo, useEffect } = React;
+
+    /* =========================================================================
+       CRISP INLINE SVG ICONS (Lucide-style)
+       ========================================================================= */
+    const Icon = ({ name, className = 'w-4 h-4' }) => {
+      const icons = {
+        shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+        dashboard: <><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></>,
+        bell: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></>,
+        alert: <><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></>,
+        camera: <><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></>,
+        users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
+        fingerprint: <><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></>,
+        fileCheck: <><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></>,
+        sparkles: <><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></>,
+        sliders: <><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></>,
+        checkCircle: <><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></>,
+        history: <><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></>,
+        fileText: <><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></>,
+        server: <><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></>,
+        search: <><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>,
+        menu: <><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></>,
+        x: <><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>,
+        moon: <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />,
+        plus: <><path d="M5 12h14"/><path d="M12 5v14"/></>,
+        download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></>,
+        refresh: <><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></>,
+        trendUp: <><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></>,
+        trendDown: <><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></>,
+        chevronRight: <path d="m9 18 6-6-6-6" />,
+        lock: <><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>,
+        eye: <><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></>,
+      };
+      return (
+        <svg
+          aria-hidden="true"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+        >
+          {icons[name] || icons.shield}
+        </svg>
+      );
+    };
+
+    /* =========================================================================
+       SHADCN/UI STYLE REUSABLE COMPONENTS
+       ========================================================================= */
+    const Card = ({ className = '', children, ...props }) => (
+      <div
+        className={`rounded-xl border border-zinc-800/90 bg-zinc-900/60 text-zinc-50 shadow-sm backdrop-blur-sm ${className}`}
+        {...props}
+      >
+        {children}
+      </div>
+    );
+
+    const CardHeader = ({ className = '', children }) => (
+      <div className={`space-y-1.5 p-5 ${className}`}>{children}</div>
+    );
+
+    const CardTitle = ({ className = '', children }) => (
+      <h3 className={`font-semibold leading-none tracking-tight text-zinc-100 ${className}`}>
+        {children}
+      </h3>
+    );
+
+    const CardDescription = ({ className = '', children }) => (
+      <p className={`text-sm leading-relaxed text-zinc-400 ${className}`}>{children}</p>
+    );
+
+    const CardContent = ({ className = '', children }) => (
+      <div className={`p-5 pt-0 ${className}`}>{children}</div>
+    );
+
+    const Badge = ({ variant = 'default', className = '', children }) => {
+      const variants = {
+        default: 'bg-zinc-100 text-zinc-950 border-transparent',
+        secondary: 'bg-zinc-800 text-zinc-200 border-zinc-700/60',
+        success: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+        warning: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+        destructive: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
+        info: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30',
+        outline: 'bg-transparent text-zinc-300 border-zinc-700',
+      };
+      return (
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors ${variants[variant] || variants.default} ${className}`}
+        >
+          {children}
+        </span>
+      );
+    };
+
+    const Button = ({ variant = 'default', size = 'default', className = '', children, ...props }) => {
+      const variants = {
+        default: 'bg-zinc-50 text-zinc-950 hover:bg-zinc-200 shadow-sm',
+        secondary: 'bg-zinc-800 text-zinc-100 hover:bg-zinc-700 border border-zinc-700/60',
+        outline: 'border border-zinc-800 bg-transparent text-zinc-200 hover:bg-zinc-800/80 hover:text-zinc-50',
+        ghost: 'bg-transparent text-zinc-300 hover:bg-zinc-800/70 hover:text-zinc-50',
+        destructive: 'bg-rose-600 text-white hover:bg-rose-500',
+        emerald: 'bg-emerald-600 text-white hover:bg-emerald-500',
+      };
+      const sizes = {
+        sm: 'h-8 px-3 text-xs rounded-lg',
+        default: 'h-9 px-4 py-2 text-sm rounded-lg',
+        icon: 'h-9 w-9 rounded-lg',
+      };
+      return (
+        <button
+          className={`inline-flex items-center justify-center gap-2 font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-400 disabled:pointer-events-none disabled:opacity-50 ${variants[variant] || variants.default} ${sizes[size] || sizes.default} ${className}`}
+          {...props}
+        >
+          {children}
+        </button>
+      );
+    };
+
+    const Input = ({ className = '', ...props }) => (
+      <input
+        className={`flex h-9 w-full rounded-lg border border-zinc-800 bg-zinc-950/70 px-3 py-1 text-sm text-zinc-100 placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+        {...props}
+      />
+    );
+
+    const Switch = ({ checked, onChange, label }) => (
+      <button
+        type="button"
+        role="switch"
+        aria-label={label || 'Activer ou désactiver'}
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 ${
+          checked ? 'bg-emerald-500' : 'bg-zinc-700'
+        }`}
+        title={label}
+      >
+        <span
+          className={`pointer-events-none block h-4 w-4 rounded-full bg-zinc-50 shadow-lg ring-0 transition-transform ${
+            checked ? 'translate-x-4' : 'translate-x-0'
+          }`}
+        />
+      </button>
+    );
+
+    const Progress = ({ value = 0, color = 'emerald', className = '' }) => {
+      const colors = {
+        emerald: 'bg-emerald-500',
+        amber: 'bg-amber-500',
+        rose: 'bg-rose-500',
+        indigo: 'bg-indigo-500',
+        blue: 'bg-blue-500',
+      };
+      return (
+        <div className={`relative h-2 w-full overflow-hidden rounded-full bg-zinc-800 ${className}`}>
+          <div
+            className={`h-full transition-all duration-500 ${colors[color] || colors.emerald}`}
+            style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
+          />
+        </div>
+      );
+    };
+
+    const Table = ({ children, className = '' }) => (
+      <div className="relative w-full overflow-x-auto">
+        <table className={`w-full caption-bottom text-sm ${className}`}>{children}</table>
+      </div>
+    );
+    const TableHeader = ({ children }) => <thead className="[&_tr]:border-b [&_tr]:border-zinc-800">{children}</thead>;
+    const TableBody = ({ children }) => <tbody className="[&_tr:last-child]:border-0">{children}</tbody>;
+    const TableRow = ({ children, className = '', ...props }) => (
+      <tr className={`border-b border-zinc-800/70 transition-colors hover:bg-zinc-800/35 ${className}`} {...props}>{children}</tr>
+    );
+    const TableHead = ({ children, className = '' }) => (
+      <th className={`h-10 px-4 text-left align-middle text-xs font-medium uppercase tracking-wider text-zinc-400 ${className}`}>
+        {children}
+      </th>
+    );
+    const TableCell = ({ children, className = '' }) => (
+      <td className={`p-4 align-middle text-zinc-200 ${className}`}>{children}</td>
+    );
+
+    const Tabs = ({ items, active, onChange }) => (
+      <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-950/80 p-1">
+        {items.map((item) => {
+          const isActive = active === item.value;
+          return (
+            <button
+              key={item.value}
+              onClick={() => onChange(item.value)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+                isActive
+                  ? 'bg-zinc-800 text-zinc-50 shadow-sm'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              {item.label}
+              {item.count !== undefined && (
+                <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-xs ${isActive ? 'bg-zinc-700 text-zinc-100' : 'bg-zinc-900 text-zinc-400'}`}>
+                  {item.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    );
+
+    const Modal = ({ open, onClose, title, description, children }) => {
+      if (!open) return null;
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/75 backdrop-blur-sm" onClick={onClose} />
+          <div role="dialog" aria-modal="true" aria-label={title} className="relative z-10 w-full max-w-lg rounded-xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <div>
+                <h3 className="text-lg font-semibold text-zinc-50">{title}</h3>
+                {description && <p className="mt-1 text-sm text-zinc-400">{description}</p>}
+              </div>
+              <button
+                onClick={onClose}
+                className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                aria-label="Fermer la fenêtre"
+              >
+                <Icon name="x" className="w-4 h-4" />
+              </button>
+            </div>
+            {children}
+          </div>
+        </div>
+      );
+    };
+
+    /* =========================================================================
+       MOCK DATA (French Domain Context matching sentinel-admin.zip)
+       ========================================================================= */
+    const INITIAL_ALERTS = [
+      { id: 'ALT-2401', type: 'Intrusion zone restreinte', camera: 'CAM-04 • Sas Serveurs', zone: 'Zone Sécurité B', severity: 'critical', status: 'open', time: 'Il y a 4 min', confidence: 96.4, details: 'Visage non reconnu détecté à proximité du rack principal hors plage horaire autorisée.' },
+      { id: 'ALT-2402', type: 'Tentative de tailgating', camera: 'CAM-01 • Hall Principal', zone: 'Entrée Nord', severity: 'warning', status: 'open', time: 'Il y a 18 min', confidence: 84.2, details: 'Deux personnes détectées pour un seul passage de badge biométrique.' },
+      { id: 'ALT-2403', type: 'Qualité optique dégradée', camera: 'CAM-06 • Quai Livraison', zone: 'Logistique', severity: 'warning', status: 'open', time: 'Il y a 32 min', confidence: 71.0, details: 'Luminosité insuffisante et flou de mouvement supérieur au seuil recommandé.' },
+      { id: 'ALT-2404', type: 'Usurpation potentielle (spoofing)', camera: 'CAM-02 • Accès Labo', zone: 'R&D', severity: 'critical', status: 'open', time: 'Il y a 47 min', confidence: 92.8, details: 'Anomalie de profondeur détectée lors de la vérification de vivacité (liveness check).' },
+      { id: 'ALT-2405', type: 'Perte de flux temporaire', camera: 'CAM-05 • Parking Sud', zone: 'Extérieur', severity: 'warning', status: 'resolved', time: 'Il y a 2 h', confidence: 100, details: 'Reconnexion automatique réussie après 14 secondes d’interruption réseau.' },
+      { id: 'ALT-2406', type: 'Badge expiré utilisé', camera: 'CAM-03 • Porte Est', zone: 'Bureaux', severity: 'warning', status: 'resolved', time: 'Il y a 3 h', confidence: 89.5, details: 'L’opérateur de permanence a validé le renouvellement temporaire.' },
+    ];
+
+    const INITIAL_CAMERAS = [
+      { id: 'CAM-01', name: 'Hall Principal', zone: 'Entrée Nord', fps: 30, latency: 18, res: '4K', online: true, status: 'optimal' },
+      { id: 'CAM-02', name: 'Accès Laboratoire', zone: 'R&D', fps: 60, latency: 12, res: '4K', online: true, status: 'alert' },
+      { id: 'CAM-03', name: 'Couloir Est', zone: 'Bureaux', fps: 25, latency: 22, res: '1080p', online: true, status: 'optimal' },
+      { id: 'CAM-04', name: 'Sas Serveurs', zone: 'Zone Sécurité B', fps: 60, latency: 9, res: '4K', online: true, status: 'alert' },
+      { id: 'CAM-05', name: 'Parking Sud', zone: 'Extérieur', fps: 15, latency: 41, res: '1080p', online: false, status: 'offline' },
+      { id: 'CAM-06', name: 'Quai Livraison', zone: 'Logistique', fps: 24, latency: 35, res: '2K', online: true, status: 'warning' },
+    ];
+
+    const INITIAL_ENROLLMENTS = [
+      { id: 'ENR-1084', name: 'Aïcha Moukoko', dept: 'Ingénierie', status: 'Vérifié', confidence: 98.6, date: '14 déc. 2026' },
+      { id: 'ENR-1085', name: 'Jean-Baptiste K.', dept: 'Sécurité IT', status: 'Vérifié', confidence: 96.2, date: '12 déc. 2026' },
+      { id: 'ENR-1086', name: 'Claire Lefèvre', dept: 'Direction', status: 'En attente', confidence: 79.4, date: '11 déc. 2026' },
+      { id: 'ENR-1087', name: 'David Nzamba', dept: 'Logistique', status: 'Vérifié', confidence: 94.1, date: '08 déc. 2026' },
+      { id: 'ENR-1088', name: 'Sophie Laurent', dept: 'R&D Biométrie', status: 'Rejeté', confidence: 52.8, date: '05 déc. 2026' },
+    ];
+
+    const INITIAL_CONSENTS = [
+      { id: 'CNS-401', subject: 'Aïcha Moukoko', scope: 'Reconnaissance faciale (Accès)', status: 'Valide', expires: '14 déc. 2027' },
+      { id: 'CNS-402', subject: 'Jean-Baptiste K.', scope: 'Accès Zone Sécurité B', status: 'Valide', expires: '02 nov. 2027' },
+      { id: 'CNS-403', subject: 'Claire Lefèvre', scope: 'Reconnaissance faciale (Accès)', status: 'Expiré', expires: '01 déc. 2026' },
+      { id: 'CNS-404', subject: 'Marc Dubois', scope: 'Vérification temporaire visiteur', status: 'Révoqué', expires: '20 janv. 2027' },
+      { id: 'CNS-405', subject: 'David Nzamba', scope: 'Accès Quai Livraison', status: 'Valide', expires: '15 août 2027' },
+    ];
+
+    const QUALITY_ZONES = [
+      { zone: 'Entrée Nord (CAM-01)', light: 92, sharpness: 95, angle: 88, score: 92 },
+      { zone: 'R&D Labo (CAM-02)', light: 96, sharpness: 94, angle: 91, score: 94 },
+      { zone: 'Bureaux Est (CAM-03)', light: 84, sharpness: 86, angle: 80, score: 83 },
+      { zone: 'Zone Sécurité B (CAM-04)', light: 98, sharpness: 97, angle: 95, score: 97 },
+      { zone: 'Logistique (CAM-06)', light: 54, sharpness: 61, angle: 68, score: 61 },
+    ];
+
+    const AUDIT_LOGS = [
+      { id: 'LOG-9921', actor: 'admin@sentinelle.io', action: 'Modification du seuil de confiance (88% → 90%)', ip: '192.168.10.14', category: 'Configuration', time: '17 déc. 2026, 19:21' },
+      { id: 'LOG-9920', actor: 'operateur.n1@sentinelle.io', action: 'Résolution de l’alerte ALT-2405', ip: '192.168.10.42', category: 'Alertes', time: '17 déc. 2026, 17:45' },
+      { id: 'LOG-9919', actor: 'auditeur@sentinelle.io', action: 'Export du rapport PDF Audit RGPD', ip: '10.0.4.18', category: 'Conformité', time: '17 déc. 2026, 16:12' },
+      { id: 'LOG-9918', actor: 'system@sentinelle.io', action: 'Rotation automatique des clés de chiffrement AES-256', ip: '127.0.0.1', category: 'Sécurité', time: '17 déc. 2026, 12:00' },
+      { id: 'LOG-9917', actor: 'admin@sentinelle.io', action: 'Révocation du consentement CNS-404', ip: '192.168.10.14', category: 'Conformité', time: '16 déc. 2026, 18:30' },
+    ];
+
+    const INITIAL_USERS = [
+      { id: 'USR-01', name: 'Nadine Koumba', email: 'admin@sentinelle.io', role: 'Administrateur', active: true, lastSeen: 'En ligne' },
+      { id: 'USR-02', name: 'Thomas Moreau', email: 'operateur.n1@sentinelle.io', role: 'Opérateur', active: true, lastSeen: 'Il y a 12 min' },
+      { id: 'USR-03', name: 'Hélène Bernard', email: 'auditeur@sentinelle.io', role: 'Auditeur', active: true, lastSeen: 'Il y a 2 h' },
+      { id: 'USR-04', name: 'Paul Mbemba', email: 'secours@sentinelle.io', role: 'Opérateur', active: false, lastSeen: 'Il y a 5 j' },
+    ];
+
+    const NAV_ITEMS = [
+      { id: 'overview', label: "Vue d'ensemble", icon: 'dashboard', group: 'Supervision' },
+      { id: 'alertes', label: 'Alertes', icon: 'alert', group: 'Supervision', badge: 4 },
+      { id: 'cameras-zones', label: 'Caméras & Zones', icon: 'camera', group: 'Supervision' },
+      { id: 'enrolements', label: 'Enrôlements', icon: 'fingerprint', group: 'Identités & Droits' },
+      { id: 'consentements', label: 'Consentements', icon: 'fileCheck', group: 'Identités & Droits' },
+      { id: 'qualite', label: 'Qualité', icon: 'sparkles', group: 'Analyse & Config' },
+      { id: 'seuils', label: 'Seuils', icon: 'sliders', group: 'Analyse & Config' },
+      { id: 'conformite', label: 'Conformité', icon: 'checkCircle', group: 'Gouvernance' },
+      { id: 'audit', label: 'Audit', icon: 'history', group: 'Gouvernance' },
+      { id: 'rapports', label: 'Rapports', icon: 'fileText', group: 'Gouvernance' },
+      { id: 'utilisateurs', label: 'Utilisateurs', icon: 'users', group: 'Administration' },
+      { id: 'systeme', label: 'Système', icon: 'server', group: 'Administration' },
+    ];
+
+    /* =========================================================================
+       INTERACTIVE SVG CHART (Activity & Alerts over 7 Days)
+       ========================================================================= */
+    const ActivityChart = () => {
+      const data = [
+        { day: 'Lun', detections: 420, alerts: 8 },
+        { day: 'Mar', detections: 510, alerts: 5 },
+        { day: 'Mer', detections: 490, alerts: 11 },
+        { day: 'Jeu', detections: 630, alerts: 7 },
+        { day: 'Ven', detections: 580, alerts: 9 },
+        { day: 'Sam', detections: 310, alerts: 3 },
+        { day: 'Dim', detections: 290, alerts: 4 },
+      ];
+      const width = 600;
+      const height = 210;
+      const padX = 42;
+      const padY = 20;
+      const detectionTicks = [0, 175, 350, 525, 700];
+      const alertTicks = [0, 3, 6, 9, 12];
+      const detectionPoints = data.map((point, index) => ({
+        ...point,
+        x: padX + (index * (width - padX * 2)) / (data.length - 1),
+        y: height - padY - (point.detections / 700) * (height - padY * 2),
+      }));
+      const detectionsPath = detectionPoints
+        .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`)
+        .join(' ');
+      const detectionsArea = `${detectionsPath} L ${detectionPoints[detectionPoints.length - 1].x} ${height - padY} L ${detectionPoints[0].x} ${height - padY} Z`;
+      const alertBars = data.map((point, index) => ({
+        ...point,
+        x: padX + (index * (width - padX * 2)) / (data.length - 1),
+        barHeight: (point.alerts / 12) * (height - padY * 2),
+      }));
+
+      return (
+        <div className="grid gap-6 md:grid-cols-2">
+          <section aria-labelledby="verified-detections-title" className="min-w-0">
+            <h3 id="verified-detections-title" className="mb-3 text-sm font-semibold text-zinc-100">Détections vérifiées</h3>
+            <div className="overflow-x-auto">
+              <svg role="img" aria-label="Détections vérifiées par jour, échelle de zéro à 700" viewBox={`0 0 ${width} ${height + 28}`} className="h-56 min-w-[280px] w-full">
+                {detectionTicks.map((tick) => {
+                  const y = height - padY - (tick / 700) * (height - padY * 2);
+                  return (
+                    <g key={tick}>
+                      <line x1={padX} x2={width - padX} y1={y} y2={y} stroke="#27272a" strokeDasharray="3 3" />
+                      <text x={padX - 8} y={y + 4} textAnchor="end" fontSize="12" className="fill-zinc-400">{tick}</text>
+                    </g>
+                  );
+                })}
+                <path d={detectionsArea} fill="#10b981" fillOpacity="0.12" />
+                <path d={detectionsPath} fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                {detectionPoints.map((point) => (
+                  <g key={point.day}>
+                    <circle cx={point.x} cy={point.y} r="4" fill="#09090b" stroke="#10b981" strokeWidth="2" />
+                    <text x={point.x} y={height + 18} textAnchor="middle" fontSize="12" className="fill-zinc-400">{point.day}</text>
+                  </g>
+                ))}
+              </svg>
+            </div>
+          </section>
+          <section aria-labelledby="triggered-alerts-title" className="min-w-0">
+            <h3 id="triggered-alerts-title" className="mb-3 text-sm font-semibold text-zinc-100">Alertes déclenchées</h3>
+            <div className="overflow-x-auto">
+              <svg role="img" aria-label="Nombre d’alertes déclenchées par jour, échelle de zéro à douze" viewBox={`0 0 ${width} ${height + 28}`} className="h-56 min-w-[280px] w-full">
+                {alertTicks.map((tick) => {
+                  const y = height - padY - (tick / 12) * (height - padY * 2);
+                  return (
+                    <g key={tick}>
+                      <line x1={padX} x2={width - padX} y1={y} y2={y} stroke="#27272a" strokeDasharray="3 3" />
+                      <text x={padX - 8} y={y + 4} textAnchor="end" fontSize="12" className="fill-zinc-400">{tick}</text>
+                    </g>
+                  );
+                })}
+                {alertBars.map((bar) => (
+                  <g key={bar.day}>
+                    <rect x={bar.x - 10} y={height - padY - bar.barHeight} width="20" height={bar.barHeight} rx="3" fill="#f43f5e" />
+                    <text x={bar.x} y={height + 18} textAnchor="middle" fontSize="12" className="fill-zinc-400">{bar.day}</text>
+                  </g>
+                ))}
+              </svg>
+            </div>
+          </section>
+        </div>
+      );
+    };
+
+    /* =========================================================================
+       MAIN APPLICATION
+       ========================================================================= */
+    function App() {
+      const [activePage, setActivePage] = useState('overview');
+      const [sidebarOpen, setSidebarOpen] = useState(false);
+      const [globalSearch, setGlobalSearch] = useState('');
+      const [notifOpen, setNotifOpen] = useState(false);
+      const [toast, setToast] = useState(null);
+
+      // Interactive Domain States
+      const [alerts, setAlerts] = useState(INITIAL_ALERTS);
+      const [alertFilter, setAlertFilter] = useState('all');
+      const [selectedAlert, setSelectedAlert] = useState(null);
+
+      const [cameras, setCameras] = useState(INITIAL_CAMERAS);
+
+      const [enrollments, setEnrollments] = useState(INITIAL_ENROLLMENTS);
+      const [enrollModalOpen, setEnrollModalOpen] = useState(false);
+      const [newEnrollName, setNewEnrollName] = useState('');
+      const [newEnrollDept, setNewEnrollDept] = useState('Ingénierie');
+
+      const [consents, setConsents] = useState(INITIAL_CONSENTS);
+
+      const [thresholds, setThresholds] = useState({
+        confidence: 90,
+        alertDelay: 3,
+        falsePositiveTol: 1.5,
+        blurThreshold: 65,
+      });
+
+      const [complianceChecks, setComplianceChecks] = useState([
+        { id: 'rgpd', title: 'Conformité RGPD (Article 9)', desc: 'Base légale et consentement explicite vérifiés pour chaque enrôlement.', done: true },
+        { id: 'retention', title: 'Rétention automatique (30 jours)', desc: 'Purge cryptographique planifiée des journaux vidéo bruts.', done: true },
+        { id: 'anon', title: 'Anonymisation des flux tiers', desc: 'Floutage temps réel des passants non enrôlés en zone publique.', done: false },
+        { id: 'encrypt', title: 'Chiffrement de bout en bout (AES-256)', desc: 'Vecteurs biométriques chiffrés au repos et en transit (TLS 1.3).', done: true },
+      ]);
+
+      const [auditFilter, setAuditFilter] = useState('Toutes');
+      const [users, setUsers] = useState(INITIAL_USERS);
+      const [inviteModalOpen, setInviteModalOpen] = useState(false);
+      const [inviteEmail, setInviteEmail] = useState('');
+      const [inviteRole, setInviteRole] = useState('Opérateur');
+
+      const showToast = (message, tone = 'success') => {
+        setToast({ message, tone });
+        setTimeout(() => setToast(null), 3200);
+      };
+
+      const openAlertsCount = alerts.filter((a) => a.status === 'open').length;
+      const onlineCamerasCount = cameras.filter((c) => c.online).length;
+      const complianceScore = Math.round((complianceChecks.filter((c) => c.done).length / complianceChecks.length) * 100);
+
+      const handleResolveAlert = (id) => {
+        setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, status: 'resolved' } : a)));
+        if (selectedAlert && selectedAlert.id === id) {
+          setSelectedAlert((prev) => ({ ...prev, status: 'resolved' }));
+        }
+        showToast(`Alerte ${id} marquée comme résolue.`, 'success');
+      };
+
+      const handleToggleCamera = (id) => {
+        setCameras((prev) =>
+          prev.map((c) => {
+            if (c.id !== id) return c;
+            const nextOnline = !c.online;
+            showToast(`${c.name} est désormais ${nextOnline ? 'en ligne' : 'hors ligne'}.`, nextOnline ? 'success' : 'warning');
+            return { ...c, online: nextOnline, status: nextOnline ? 'optimal' : 'offline' };
+          })
+        );
+      };
+
+      const handleAddEnrollment = (e) => {
+        e.preventDefault();
+        if (!newEnrollName.trim()) return;
+        const next = {
+          id: `ENR-${1089 + enrollments.length}`,
+          name: newEnrollName.trim(),
+          dept: newEnrollDept,
+          status: 'En attente',
+          confidence: 88.0,
+          date: '17 déc. 2026',
+        };
+        setEnrollments([next, ...enrollments]);
+        setNewEnrollName('');
+        setEnrollModalOpen(false);
+        showToast(`Enrôlement créé pour ${next.name}.`, 'success');
+      };
+
+      const handleConsentAction = (id, status) => {
+        setConsents((prev) => prev.map((c) => (c.id === id ? { ...c, status } : c)));
+        showToast(`Consentement ${id} mis à jour : ${status}.`, status === 'Valide' ? 'success' : 'warning');
+      };
+
+      const handleInviteUser = (e) => {
+        e.preventDefault();
+        if (!inviteEmail.trim()) return;
+        const next = {
+          id: `USR-0${users.length + 1}`,
+          name: inviteEmail.split('@')[0],
+          email: inviteEmail.trim(),
+          role: inviteRole,
+          active: true,
+          lastSeen: 'Invitation envoyée',
+        };
+        setUsers([...users, next]);
+        setInviteEmail('');
+        setInviteModalOpen(false);
+        showToast(`Invitation envoyée à ${next.email}.`, 'success');
+      };
+
+      const currentNav = NAV_ITEMS.find((n) => n.id === activePage) || NAV_ITEMS[0];
+
+      const filteredAlerts = useMemo(() => {
+        return alerts.filter((a) => {
+          const matchesSearch =
+            !globalSearch ||
+            a.type.toLowerCase().includes(globalSearch.toLowerCase()) ||
+            a.camera.toLowerCase().includes(globalSearch.toLowerCase()) ||
+            a.id.toLowerCase().includes(globalSearch.toLowerCase());
+          if (!matchesSearch) return false;
+          if (alertFilter === 'critical') return a.severity === 'critical' && a.status === 'open';
+          if (alertFilter === 'warning') return a.severity === 'warning' && a.status === 'open';
+          if (alertFilter === 'resolved') return a.status === 'resolved';
+          return true;
+        });
+      }, [alerts, alertFilter, globalSearch]);
+
+      const filteredAudit = useMemo(() => {
+        return AUDIT_LOGS.filter((log) => (auditFilter === 'Toutes' ? true : log.category === auditFilter));
+      }, [auditFilter]);
+
+      // Group nav items for sidebar
+      const navGroups = ['Supervision', 'Identités & Droits', 'Analyse & Config', 'Gouvernance', 'Administration'];
+
+      return (
+        <div className="flex min-h-screen bg-zinc-950 text-zinc-50">
+          {/* Mobile Overlay */}
+          {sidebarOpen && (
+            <div
+              className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm lg:hidden"
+              onClick={() => setSidebarOpen(false)}
+            />
+          )}
+
+          {/* Sidebar Navigation */}
+          <aside
+            className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-zinc-800/90 bg-[#0c0c0e] transition-transform duration-200 lg:static lg:translate-x-0 ${
+              sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+            }`}
+          >
+            {/* Brand */}
+            <div className="flex h-16 items-center justify-between border-b border-zinc-800/80 px-5">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+                  <Icon name="shield" className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-sm font-semibold tracking-tight text-zinc-50 leading-tight">Sentinelle Admin</div>
+                  <div className="text-xs leading-relaxed text-zinc-400">Supervision Biométrique</div>
+                </div>
+              </div>
+              <button
+                className="lg:hidden rounded-lg p-1 text-zinc-400 hover:bg-zinc-800"
+                onClick={() => setSidebarOpen(false)}
+              >
+                <Icon name="x" className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Links */}
+            <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+              {navGroups.map((group) => (
+                <div key={group}>
+                  <div className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                    {group}
+                  </div>
+                  <div className="space-y-0.5">
+                    {NAV_ITEMS.filter((n) => n.group === group).map((item) => {
+                      const isActive = activePage === item.id;
+                      const badgeCount = item.id === 'alertes' ? openAlertsCount : item.badge;
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={() => {
+                            setActivePage(item.id);
+                            setSidebarOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                            isActive
+                              ? 'bg-zinc-800/90 text-zinc-50 shadow-sm border border-zinc-700/50'
+                              : 'text-zinc-400 hover:bg-zinc-800/40 hover:text-zinc-100 border border-transparent'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <Icon name={item.icon} className={`w-4 h-4 ${isActive ? 'text-emerald-400' : 'text-zinc-400'}`} />
+                            {item.label}
+                          </span>
+                          {badgeCount > 0 && (
+                            <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-xs font-semibold text-rose-400">
+                              {badgeCount}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </nav>
+
+            {/* Sidebar Footer */}
+            <div className="border-t border-zinc-800/80 p-4">
+              <div className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/70 px-3 py-2">
+                <div className="flex items-center gap-2">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+                  </span>
+                  <span className="text-xs font-medium text-zinc-300">Système opérationnel</span>
+                </div>
+                <span className="text-xs text-zinc-400">v2.4.1</span>
+              </div>
+            </div>
+          </aside>
+
+          {/* Main Content Wrapper */}
+          <div className="flex flex-1 flex-col min-w-0">
+            {/* Sticky Top Header */}
+            <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-zinc-800/80 bg-zinc-950/85 px-4 sm:px-6 backdrop-blur-md">
+              <div className="flex items-center gap-3 min-w-0">
+                <button
+                  onClick={() => setSidebarOpen(true)}
+                  className="lg:hidden rounded-lg border border-zinc-800 p-2 text-zinc-300 hover:bg-zinc-900"
+                  aria-label="Ouvrir le menu"
+                >
+                  <Icon name="menu" className="w-4 h-4" />
+                </button>
+                <h1 className="truncate text-base font-semibold text-zinc-50 sm:text-lg">
+                  {currentNav.label}
+                </h1>
+              </div>
+
+              <div className="flex items-center gap-2.5 sm:gap-3">
+                {activePage === 'alertes' && (
+                  <div className="relative hidden w-60 sm:block lg:w-72">
+                    <Icon name="search" className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+                    <Input
+                      value={globalSearch}
+                      onChange={(e) => setGlobalSearch(e.target.value)}
+                      placeholder="Rechercher une alerte…"
+                      className="bg-zinc-900/70 pl-9"
+                      aria-label="Rechercher une alerte"
+                    />
+                  </div>
+                )}
+
+                {/* Notification Bell Dropdown */}
+                <div className="relative">
+                  <button
+                    onClick={() => setNotifOpen(!notifOpen)}
+                    className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/70 text-zinc-300 hover:bg-zinc-800 hover:text-zinc-50"
+                    aria-label={`Notifications, ${openAlertsCount} alerte${openAlertsCount === 1 ? '' : 's'} en cours`}
+                    aria-expanded={notifOpen}
+                  >
+                    <Icon name="bell" className="w-4 h-4" />
+                    {openAlertsCount > 0 && (
+                      <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-xs font-bold text-white">
+                        {openAlertsCount}
+                      </span>
+                    )}
+                  </button>
+                  {notifOpen && (
+                    <div className="absolute right-0 mt-2 w-80 rounded-xl border border-zinc-800 bg-zinc-900 p-2 shadow-2xl">
+                      <div className="flex items-center justify-between px-3 py-2 border-b border-zinc-800">
+                        <span className="text-xs font-semibold text-zinc-100">Alertes critiques actives</span>
+                        <button
+                          onClick={() => {
+                            setActivePage('alertes');
+                            setNotifOpen(false);
+                          }}
+                          className="text-xs text-emerald-400 hover:underline"
+                        >
+                          Tout voir
+                        </button>
+                      </div>
+                      <div className="max-h-64 overflow-y-auto py-1">
+                        {alerts.filter((a) => a.severity === 'critical' && a.status === 'open').slice(0, 3).map((a) => (
+                          <button
+                            key={a.id}
+                            onClick={() => {
+                              setSelectedAlert(a);
+                              setNotifOpen(false);
+                            }}
+                            className="flex w-full items-start gap-2.5 rounded-lg px-3 py-2 text-left hover:bg-zinc-800/70"
+                          >
+                            <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${a.severity === 'critical' ? 'bg-rose-500' : 'bg-amber-500'}`} />
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-medium text-zinc-100">{a.type}</p>
+                              <p className="mt-1 text-xs leading-relaxed text-zinc-400">{a.camera} • {a.time}</p>
+                            </div>
+                          </button>
+                        ))}
+                        {!alerts.some((a) => a.severity === 'critical' && a.status === 'open') && (
+                          <p className="px-3 py-4 text-sm text-zinc-400">Aucune alerte critique active.</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* User Avatar */}
+                <div className="flex items-center gap-2.5 pl-1">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-700 bg-gradient-to-br from-emerald-500/20 to-indigo-500/20 text-xs font-semibold text-zinc-100">
+                    NK
+                  </div>
+                  <div className="hidden xl:block leading-tight">
+                    <div className="text-xs font-medium text-zinc-100">Nadine Koumba</div>
+                    <div className="text-xs text-zinc-400">Administrateur</div>
+                  </div>
+                </div>
+              </div>
+            </header>
+
+            {/* Page Body */}
+            <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+              {/* 1. VUE D'ENSEMBLE */}
+              {activePage === 'overview' && (
+                <div className="flex flex-col gap-6">
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <Card>
+                      <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                        <CardTitle className="text-sm font-medium text-zinc-400">Caméras actives</CardTitle>
+                        <Icon name="camera" className="w-4 h-4 text-emerald-400" />
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-2xl font-bold">{onlineCamerasCount} / {cameras.length}</div>
+                        <p className="mt-1 flex items-center gap-1 text-xs text-emerald-400">
+                          <Icon name="trendUp" className="w-3.5 h-3.5" /> 98.4% de disponibilité
+                        </p>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                        <CardTitle className="text-sm font-medium text-zinc-400">Alertes en cours</CardTitle>
+                        <Icon name="alert" className="w-4 h-4 text-rose-400" />
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-2xl font-bold">{openAlertsCount}</div>
+                        <p className="mt-1 flex items-center gap-1 text-xs text-emerald-400">
+                          <Icon name="trendDown" className="w-3.5 h-3.5" /> -2 par rapport à hier
+                        </p>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                        <CardTitle className="text-sm font-medium text-zinc-400">Taux de conformité</CardTitle>
+                        <Icon name="checkCircle" className="w-4 h-4 text-indigo-400" />
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-2xl font-bold">{complianceScore}%</div>
+                        <p className="mt-1 text-xs text-zinc-400">RGPD & rétention 30j actifs</p>
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  <div className="grid gap-6 lg:grid-cols-3">
+                    <Card className="lg:col-span-2">
+                      <CardHeader className="flex flex-row items-center justify-between">
+                        <div>
+                          <CardTitle>Alertes récentes</CardTitle>
+                          <CardDescription>Alertes actives, critiques en priorité.</CardDescription>
+                        </div>
+                        <Button variant="ghost" size="sm" onClick={() => setActivePage('alertes')}>
+                          Voir tout
+                        </Button>
+                      </CardHeader>
+                      <CardContent className="flex flex-col gap-3">
+                        {alerts
+                          .filter((alert) => alert.status === 'open')
+                          .sort((a, b) => Number(b.severity === 'critical') - Number(a.severity === 'critical'))
+                          .slice(0, 5)
+                          .map((a) => (
+                            <button
+                              key={a.id}
+                              type="button"
+                              onClick={() => setSelectedAlert(a)}
+                              className="flex w-full items-start justify-between gap-3 rounded-lg border border-zinc-800/70 bg-zinc-950/60 p-3 text-left transition-colors hover:border-zinc-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
+                            >
+                              <span className="min-w-0">
+                                <span className="flex items-center gap-2">
+                                  <Badge variant={a.severity === 'critical' ? 'destructive' : 'warning'}>
+                                    {a.severity === 'critical' ? 'Critique' : 'Avertissement'}
+                                  </Badge>
+                                  <span className="text-xs text-zinc-400">{a.time}</span>
+                                </span>
+                                <span className="mt-1.5 block truncate text-sm font-medium leading-relaxed text-zinc-100">{a.type}</span>
+                                <span className="block text-xs leading-relaxed text-zinc-400">{a.camera}</span>
+                              </span>
+                            </button>
+                          ))}
+                        {alerts.every((alert) => alert.status !== 'open') && (
+                          <p className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-4 text-sm text-zinc-400">Aucune alerte active.</p>
+                        )}
+                      </CardContent>
+                    </Card>
+
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>Caméras à surveiller</CardTitle>
+                        <CardDescription>{onlineCamerasCount} sur {cameras.length} caméras en ligne</CardDescription>
+                      </CardHeader>
+                      <CardContent className="flex flex-col gap-3">
+                        {cameras
+                          .filter((cam) => !cam.online || cam.status !== 'optimal')
+                          .map((cam) => (
+                            <button
+                              key={cam.id}
+                              type="button"
+                              onClick={() => setActivePage('cameras-zones')}
+                              className="flex w-full items-start gap-3 rounded-lg border border-zinc-800/70 bg-zinc-950/60 p-3 text-left transition-colors hover:border-zinc-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
+                            >
+                              <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${!cam.online ? 'bg-zinc-500' : cam.status === 'alert' ? 'bg-rose-500' : 'bg-amber-500'}`} aria-hidden="true" />
+                              <span className="min-w-0">
+                                <span className="block truncate font-medium text-zinc-100">{cam.name}</span>
+                                <span className="block text-xs leading-relaxed text-zinc-400">{cam.zone}</span>
+                                <span className="mt-1 block text-xs font-medium text-zinc-300">{!cam.online || cam.status === 'offline' ? 'Hors ligne' : cam.status === 'alert' ? 'Alerte' : 'Dégradée'}</span>
+                              </span>
+                            </button>
+                          ))}
+                        {cameras.every((cam) => cam.online && cam.status === 'optimal') && (
+                          <p className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-4 text-sm text-zinc-400">Toutes les caméras fonctionnent normalement.</p>
+                        )}
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Activité de la semaine</CardTitle>
+                      <CardDescription>Volumes quotidiens pour les détections vérifiées et les alertes déclenchées.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <ActivityChart />
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+
+              {/* 2. ALERTES */}
+              {activePage === 'alertes' && (
+                <div className="space-y-4">
+                  <div className="relative sm:hidden">
+                    <Icon name="search" className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+                    <Input
+                      aria-label="Rechercher une alerte"
+                      value={globalSearch}
+                      onChange={(event) => setGlobalSearch(event.target.value)}
+                      placeholder="Rechercher une alerte…"
+                      className="pl-9"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <Tabs
+                      active={alertFilter}
+                      onChange={setAlertFilter}
+                      items={[
+                        { label: 'Toutes', value: 'all', count: alerts.length },
+                        { label: 'Critiques', value: 'critical', count: alerts.filter((a) => a.severity === 'critical' && a.status === 'open').length },
+                        { label: 'Avertissements', value: 'warning', count: alerts.filter((a) => a.severity === 'warning' && a.status === 'open').length },
+                        { label: 'Résolues', value: 'resolved', count: alerts.filter((a) => a.status === 'resolved').length },
+                      ]}
+                    />
+                  </div>
+                  <Card>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Événement</TableHead>
+                          <TableHead>Confiance</TableHead>
+                          <TableHead>Sévérité</TableHead>
+                          <TableHead className="text-right">Action</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {[...filteredAlerts]
+                          .sort((a, b) => {
+                            const statusOrder = Number(a.status !== 'open') - Number(b.status !== 'open');
+                            const severityOrder = Number(a.severity !== 'critical') - Number(b.severity !== 'critical');
+                            return statusOrder || severityOrder;
+                          })
+                          .map((a) => (
+                            <TableRow
+                              key={a.id}
+                              tabIndex={0}
+                              aria-label={`Ouvrir l’alerte ${a.id} : ${a.type}`}
+                              onClick={() => setSelectedAlert(a)}
+                              onKeyDown={(event) => {
+                                if (event.target !== event.currentTarget) return;
+                                if (event.key === 'Enter' || event.key === ' ') {
+                                  event.preventDefault();
+                                  setSelectedAlert(a);
+                                }
+                              }}
+                              className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
+                            >
+                              <TableCell>
+                                <div className="font-medium text-zinc-100">{a.type}</div>
+                                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-zinc-400">
+                                  <span>{a.camera} · {a.zone} · {a.time}</span>
+                                  <span className="font-mono">{a.id}</span>
+                                </div>
+                              </TableCell>
+                              <TableCell className="font-medium">{a.confidence}%</TableCell>
+                              <TableCell>
+                                <Badge variant={a.status === 'resolved' ? 'success' : a.severity === 'critical' ? 'destructive' : 'warning'}>
+                                  {a.status === 'resolved' ? 'Résolue' : a.severity === 'critical' ? 'Critique' : 'Avertissement'}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-right">
+                                {a.status === 'open' && (
+                                  <Button variant="emerald" size="sm" onClick={(event) => {
+                                    event.stopPropagation();
+                                    handleResolveAlert(a.id);
+                                  }}>
+                                    Résoudre
+                                  </Button>
+                                )}
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                      </TableBody>
+                    </Table>
+                  </Card>
+                </div>
+              )}
+
+              {/* 3. CAMÉRAS & ZONES */}
+              {activePage === 'cameras-zones' && (
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {cameras.map((cam) => (
+                    <Card
+                      key={cam.id}
+                      className="overflow-hidden"
+                      title={`${cam.res} • ${cam.online ? cam.fps : 0} FPS • latence ${cam.online ? cam.latency + ' ms' : '—'}`}
+                    >
+                      <div className="relative flex h-40 w-full items-center justify-center border-b border-zinc-800/80 bg-zinc-950 cam-grid-bg">
+                        <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900/90 px-2.5 py-1 text-xs font-medium">
+                          <span className={`h-2 w-2 rounded-full ${cam.online ? 'bg-emerald-500 animate-pulse' : 'bg-zinc-600'}`} aria-hidden="true" />
+                          {cam.online ? 'EN DIRECT' : 'HORS LIGNE'}
+                        </div>
+                        <Icon name="camera" className="h-8 w-8 text-zinc-400 opacity-60" />
+                      </div>
+                      <CardContent className="pt-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <h4 className="font-semibold text-zinc-100">{cam.name}</h4>
+                            <p className="mt-1 text-xs leading-relaxed text-zinc-400">{cam.zone}</p>
+                          </div>
+                          <Switch
+                            checked={cam.online}
+                            onChange={() => handleToggleCamera(cam.id)}
+                            label={`${cam.online ? 'Mettre hors ligne' : 'Mettre en ligne'} ${cam.name}`}
+                          />
+                        </div>
+                        <div className="mt-4 border-t border-zinc-800/80 pt-3">
+                          <Badge variant={!cam.online ? 'secondary' : cam.status === 'alert' ? 'destructive' : cam.status === 'warning' ? 'warning' : 'success'}>
+                            {!cam.online ? 'Inactif' : cam.status === 'alert' ? 'Alerte' : cam.status === 'warning' ? 'Dégradé' : 'Optimal'}
+                          </Badge>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+
+              {/* 4. ENRÔLEMENTS */}
+              {activePage === 'enrolements' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm text-zinc-400">Annuaire des identités biométriques enrôlées et scores de confiance.</p>
+                    <Button onClick={() => setEnrollModalOpen(true)}>
+                      <Icon name="plus" className="w-4 h-4" /> Nouvel enrôlement
+                    </Button>
+                  </div>
+                  <Card>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>ID</TableHead>
+                          <TableHead>Identité</TableHead>
+                          <TableHead>Département</TableHead>
+                          <TableHead>Score de confiance</TableHead>
+                          <TableHead>Statut</TableHead>
+                          <TableHead className="text-right">Date</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {enrollments.map((e) => (
+                          <TableRow key={e.id}>
+                            <TableCell className="font-mono text-xs text-zinc-400">{e.id}</TableCell>
+                            <TableCell className="font-medium text-zinc-100">{e.name}</TableCell>
+                            <TableCell className="text-zinc-400">{e.dept}</TableCell>
+                            <TableCell className="w-48">
+                              <div className="flex items-center gap-2">
+                                <Progress
+                                  value={e.confidence}
+                                  color={e.confidence >= 90 ? 'emerald' : e.confidence >= 70 ? 'amber' : 'rose'}
+                                />
+                                <span className="text-xs font-medium w-10 text-right">{e.confidence}%</span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={e.status === 'Vérifié' ? 'success' : e.status === 'En attente' ? 'warning' : 'destructive'}>
+                                {e.status}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right text-xs text-zinc-400">{e.date}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </Card>
+                </div>
+              )}
+
+              {/* 5. CONSENTEMENTS */}
+              {activePage === 'consentements' && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Suivi des consentements (RGPD)</CardTitle>
+                    <CardDescription>Gérez les autorisations biométriques actives, expirées ou révoquées.</CardDescription>
+                  </CardHeader>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Réf.</TableHead>
+                        <TableHead>Sujet</TableHead>
+                        <TableHead>Finalité</TableHead>
+                        <TableHead>Expiration</TableHead>
+                        <TableHead>Statut</TableHead>
+                        <TableHead className="text-right">Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {consents.map((c) => (
+                        <TableRow key={c.id}>
+                          <TableCell className="font-mono text-xs text-zinc-400">{c.id}</TableCell>
+                          <TableCell className="font-medium text-zinc-100">{c.subject}</TableCell>
+                          <TableCell className="text-zinc-400">{c.scope}</TableCell>
+                          <TableCell className="text-xs text-zinc-400">{c.expires}</TableCell>
+                          <TableCell>
+                            <Badge variant={c.status === 'Valide' ? 'success' : c.status === 'Expiré' ? 'warning' : 'destructive'}>
+                              {c.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right space-x-2">
+                            {c.status === 'Valide' ? (
+                              <Button variant="outline" size="sm" onClick={() => handleConsentAction(c.id, 'Révoqué')}>
+                                Révoquer
+                              </Button>
+                            ) : (
+                              <Button variant="emerald" size="sm" onClick={() => handleConsentAction(c.id, 'Valide')}>
+                                Renouveler
+                              </Button>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </Card>
+              )}
+
+              {/* 6. QUALITÉ */}
+              {activePage === 'qualite' && (
+                <div className="space-y-6">
+                  <div className="grid gap-4 lg:grid-cols-3">
+                    <Card><CardContent className="pt-5"><p className="text-xs text-zinc-400">Luminosité moyenne</p><p className="mt-1 text-2xl font-bold text-emerald-400">{(QUALITY_ZONES.reduce((sum, zone) => sum + zone.light, 0) / QUALITY_ZONES.length).toFixed(1)}%</p></CardContent></Card>
+                    <Card><CardContent className="pt-5"><p className="text-xs text-zinc-400">Netteté optique</p><p className="mt-1 text-2xl font-bold text-indigo-400">{(QUALITY_ZONES.reduce((sum, zone) => sum + zone.sharpness, 0) / QUALITY_ZONES.length).toFixed(1)}%</p></CardContent></Card>
+                    <Card><CardContent className="pt-5"><p className="text-xs text-zinc-400">Anomalies détectées (24h)</p><p className="mt-1 text-2xl font-bold text-amber-400">14</p></CardContent></Card>
+                  </div>
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Scores de qualité par zone</CardTitle>
+                      <CardDescription>Les zones les plus faibles apparaissent en premier.</CardDescription>
+                    </CardHeader>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Zone</TableHead>
+                          <TableHead>Global</TableHead>
+                          <TableHead>Luminosité</TableHead>
+                          <TableHead>Netteté</TableHead>
+                          <TableHead>Angle frontal</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {[...QUALITY_ZONES].sort((a, b) => a.score - b.score).map((z) => (
+                          <TableRow key={z.zone} className={z.score < 70 ? 'border-l-2 border-rose-500/60' : ''}>
+                            <TableCell className="font-medium text-zinc-100">
+                              {z.zone}
+                              {z.score < 70 && <span className="sr-only"> Zone à problème.</span>}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={z.score >= 85 ? 'success' : z.score >= 70 ? 'warning' : 'destructive'}>
+                                Global : {z.score}%
+                                <span className="sr-only">{z.score >= 85 ? ' Conforme' : z.score >= 70 ? ' À surveiller' : ' Score faible'}</span>
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <span className={z.light < 60 ? 'text-rose-400' : z.light < 80 ? 'text-amber-400' : 'text-emerald-400'}>{z.light}%</span>
+                              <span className="sr-only">{z.light < 60 ? ' Critique' : z.light < 80 ? ' À surveiller' : ' Conforme'}</span>
+                            </TableCell>
+                            <TableCell>
+                              <span className={z.sharpness < 60 ? 'text-rose-400' : z.sharpness < 80 ? 'text-amber-400' : 'text-emerald-400'}>{z.sharpness}%</span>
+                              <span className="sr-only">{z.sharpness < 60 ? ' Critique' : z.sharpness < 80 ? ' À surveiller' : ' Conforme'}</span>
+                            </TableCell>
+                            <TableCell>
+                              <span className={z.angle < 60 ? 'text-rose-400' : z.angle < 80 ? 'text-amber-400' : 'text-emerald-400'}>{z.angle}%</span>
+                              <span className="sr-only">{z.angle < 60 ? ' Critique' : z.angle < 80 ? ' À surveiller' : ' Conforme'}</span>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </Card>
+                </div>
+              )}
+
+              {/* 7. SEUILS */}
+              {activePage === 'seuils' && (
+                <Card className="max-w-2xl">
+                  <CardHeader>
+                    <CardTitle>Configuration des seuils de détection</CardTitle>
+                    <CardDescription>Ajustez la sensibilité du moteur IA pour équilibrer sécurité et faux positifs.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div>
+                      <div className="mb-2 flex justify-between text-sm">
+                        <span className="font-medium text-zinc-200">Seuil de confiance minimal</span>
+                        <span className="font-mono text-emerald-400">{thresholds.confidence}%</span>
+                      </div>
+                      <input type="range" min="60" max="99" value={thresholds.confidence} onChange={(e) => setThresholds({ ...thresholds, confidence: Number(e.target.value) })} className="w-full" />
+                    </div>
+                    <div>
+                      <div className="mb-2 flex justify-between text-sm">
+                        <span className="font-medium text-zinc-200">Délai de confirmation d'alerte</span>
+                        <span className="font-mono text-indigo-400">{thresholds.alertDelay} sec</span>
+                      </div>
+                      <input type="range" min="1" max="15" value={thresholds.alertDelay} onChange={(e) => setThresholds({ ...thresholds, alertDelay: Number(e.target.value) })} className="w-full" />
+                    </div>
+                    <div>
+                      <div className="mb-2 flex justify-between text-sm">
+                        <span className="font-medium text-zinc-200">Tolérance aux faux positifs</span>
+                        <span className="font-mono text-amber-400">{thresholds.falsePositiveTol}%</span>
+                      </div>
+                      <input type="range" min="0.5" max="5" step="0.5" value={thresholds.falsePositiveTol} onChange={(e) => setThresholds({ ...thresholds, falsePositiveTol: Number(e.target.value) })} className="w-full" />
+                    </div>
+                    <div>
+                      <div className="mb-2 flex justify-between text-sm">
+                        <span className="font-medium text-zinc-200">Seuil minimal de netteté</span>
+                        <span className="font-mono text-blue-400">{thresholds.blurThreshold}%</span>
+                      </div>
+                      <input type="range" min="40" max="95" value={thresholds.blurThreshold} onChange={(e) => setThresholds({ ...thresholds, blurThreshold: Number(e.target.value) })} className="w-full" />
+                    </div>
+                    <div className="pt-2 flex justify-end">
+                      <Button onClick={() => showToast('Seuils de détection sauvegardés et appliqués.', 'success')}>
+                        Sauvegarder les paramètres
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* 8. CONFORMITÉ */}
+              {activePage === 'conformite' && (
+                <div className="grid gap-6 lg:grid-cols-3">
+                  <Card className="lg:col-span-1 flex flex-col">
+                    <CardHeader>
+                      <CardTitle>Score global</CardTitle>
+                      <CardDescription>Indice de conformité réglementaire</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-1 flex-col items-center justify-center text-center">
+                      <div className="mx-auto flex h-32 w-32 items-center justify-center rounded-full border-8 border-emerald-500/30 bg-zinc-950">
+                        <span className="text-3xl font-bold text-emerald-400">{complianceScore}%</span>
+                      </div>
+                      <p className="mt-4 text-sm text-zinc-400">
+                        {complianceChecks.filter((c) => c.done).length} sur {complianceChecks.length} contrôles validés
+                      </p>
+                    </CardContent>
+                  </Card>
+                  <Card className="lg:col-span-2">
+                    <CardHeader>
+                      <CardTitle>Liste de contrôle RGPD & Sécurité</CardTitle>
+                      <CardDescription>Activez ou vérifiez chaque exigence réglementaire.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {complianceChecks.map((item) => (
+                        <div key={item.id} className={`flex items-start justify-between gap-4 rounded-lg border bg-zinc-950/60 p-4 ${item.done ? 'border-emerald-500/30' : 'border-amber-500/40'}`}>
+                          <div className="min-w-0">
+                            <span className="font-medium text-zinc-100">{item.title}</span>
+                            <span className="sr-only">{item.done ? 'Conforme' : 'À vérifier'}</span>
+                            <details className="mt-2">
+                              <summary className="cursor-pointer text-xs text-zinc-400">Détails</summary>
+                              <p className="mt-1 text-xs leading-relaxed text-zinc-400">{item.desc}</p>
+                            </details>
+                          </div>
+                          <Switch
+                            checked={item.done}
+                            label={item.title}
+                            onChange={() => {
+                              setComplianceChecks((prev) => prev.map((c) => (c.id === item.id ? { ...c, done: !c.done } : c)));
+                              showToast(`Statut mis à jour pour « ${item.title} ».`, 'success');
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+
+              {/* 9. AUDIT */}
+              {activePage === 'audit' && (
+                <div className="space-y-4">
+                  <Tabs
+                    active={auditFilter}
+                    onChange={setAuditFilter}
+                    items={[
+                      { label: 'Toutes', value: 'Toutes' },
+                      { label: 'Configuration', value: 'Configuration' },
+                      { label: 'Alertes', value: 'Alertes' },
+                      { label: 'Conformité', value: 'Conformité' },
+                      { label: 'Sécurité', value: 'Sécurité' },
+                    ]}
+                  />
+                  <Card>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>ID</TableHead>
+                          <TableHead>Acteur</TableHead>
+                          <TableHead>Action</TableHead>
+                          <TableHead>Catégorie</TableHead>
+                          <TableHead>Adresse IP</TableHead>
+                          <TableHead className="text-right">Horodatage</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {filteredAudit.map((log) => (
+                          <TableRow key={log.id}>
+                            <TableCell className="font-mono text-xs text-zinc-400">{log.id}</TableCell>
+                            <TableCell className="font-medium text-zinc-100">{log.actor}</TableCell>
+                            <TableCell className="text-zinc-300">{log.action}</TableCell>
+                            <TableCell><Badge variant="info">{log.category}</Badge></TableCell>
+                            <TableCell className="font-mono text-xs text-zinc-400">{log.ip}</TableCell>
+                            <TableCell className="text-right text-xs text-zinc-400">{log.time}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </Card>
+                </div>
+              )}
+
+              {/* 10. RAPPORTS */}
+              {activePage === 'rapports' && (
+                <div className="grid gap-5 md:grid-cols-3">
+                  {[
+                    { title: 'Rapport mensuel', desc: 'Synthèse des détections, disponibilités caméras et alertes traitées.', format: 'PDF', size: '2.4 Mo' },
+                    { title: "Journal d'incidents", desc: 'Export détaillé de toutes les alertes critiques et avertissements.', format: 'CSV', size: '840 Ko' },
+                    { title: 'Audit RGPD', desc: 'Attestation de conformité, état des consentements et rétentions.', format: 'PDF', size: '1.8 Mo' },
+                  ].map((r) => (
+                    <Card key={r.title} className="flex flex-col justify-between">
+                      <CardHeader>
+                        <div className="flex items-center justify-between">
+                          <Badge variant={r.format === 'PDF' ? 'info' : 'secondary'}>{r.format}</Badge>
+                          <span className="text-xs text-zinc-400">{r.size}</span>
+                        </div>
+                        <CardTitle className="mt-3">{r.title}</CardTitle>
+                        <CardDescription>{r.desc}</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <Button
+                          variant="outline"
+                          className="w-full"
+                          onClick={() => showToast(`Téléchargement de « ${r.title}.${r.format.toLowerCase()} » démarré.`, 'success')}
+                        >
+                          <Icon name="download" className="w-4 h-4" /> Exporter ({r.format})
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+
+              {/* 11. UTILISATEURS */}
+              {activePage === 'utilisateurs' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm text-zinc-400">Gestion des comptes administrateurs et des rôles RBAC.</p>
+                    <Button onClick={() => setInviteModalOpen(true)}>
+                      <Icon name="plus" className="w-4 h-4" /> Inviter un utilisateur
+                    </Button>
+                  </div>
+                  <Card>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Utilisateur</TableHead>
+                          <TableHead>Rôle</TableHead>
+                          <TableHead>Dernière activité</TableHead>
+                          <TableHead className="text-right">Statut</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {users.map((u) => (
+                          <TableRow key={u.id}>
+                            <TableCell>
+                              <div className="font-medium text-zinc-100">{u.name}</div>
+                              <div className="mt-1 text-xs leading-relaxed text-zinc-400">{u.email}</div>
+                            </TableCell>
+                            <TableCell><Badge variant={u.role === 'Administrateur' ? 'info' : 'secondary'}>{u.role}</Badge></TableCell>
+                            <TableCell className="text-xs text-zinc-400">{u.lastSeen}</TableCell>
+                            <TableCell className="text-right">
+                              <Switch
+                                checked={u.active}
+                                label={`${u.active ? 'Suspendre' : 'Activer'} le compte de ${u.name}`}
+                                onChange={() => {
+                                  setUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, active: !x.active } : x)));
+                                  showToast(`Compte ${u.email} ${!u.active ? 'activé' : 'suspendu'}.`, 'success');
+                                }}
+                              />
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </Card>
+                </div>
+              )}
+
+              {/* 12. SYSTÈME */}
+              {activePage === 'systeme' && (
+                <div className="space-y-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Ressources</CardTitle>
+                    </CardHeader>
+                    <CardContent className="grid gap-4 sm:grid-cols-2">
+                      {[
+                        { label: 'CPU Cluster', val: 42, color: 'emerald' },
+                        { label: 'Mémoire RAM', val: 68, color: 'indigo' },
+                        { label: 'Stockage chiffré', val: 54, color: 'blue' },
+                        { label: 'Charge GPU (IA)', val: 79, color: 'amber' },
+                      ].map((m) => (
+                        <div key={m.label} className="flex flex-col gap-3">
+                          <div className="flex items-center justify-between text-sm text-zinc-400">
+                            <span>{m.label}</span>
+                            <span className="font-semibold text-zinc-100">{m.val}%</span>
+                          </div>
+                          <Progress value={m.val} color={m.color} />
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardHeader className="flex flex-row items-center justify-between">
+                      <div>
+                        <CardTitle>État des services</CardTitle>
+                        <CardDescription>Version 2.4.1 • API Uptime: 99.98%</CardDescription>
+                      </div>
+                      <Badge variant="success">Tous les services actifs</Badge>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {['Moteur d’inférence biométrique', 'Passerelle API REST & WebSocket', 'Service de purge RGPD'].map((srv) => (
+                        <div key={srv} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-800/80 bg-zinc-950/60 p-4">
+                          <div className="flex items-center gap-2.5">
+                            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                            <span className="font-medium text-zinc-100">{srv}</span>
+                          </div>
+                          <Button variant="outline" size="sm" onClick={() => showToast(`Redémarrage du service « ${srv} » lancé.`, 'warning')}>
+                            <Icon name="refresh" className="w-3.5 h-3.5" /> Redémarrer
+                          </Button>
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+            </main>
+          </div>
+
+          {/* ALERT DETAILS MODAL */}
+          <Modal
+            open={!!selectedAlert}
+            onClose={() => setSelectedAlert(null)}
+            title={selectedAlert ? `Alerte ${selectedAlert.id}` : ''}
+            description={selectedAlert ? `${selectedAlert.camera} • ${selectedAlert.zone}` : ''}
+          >
+            {selectedAlert && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-950 p-3">
+                  <span className="text-sm font-medium text-zinc-100">{selectedAlert.type}</span>
+                  <Badge variant={selectedAlert.status === 'resolved' ? 'success' : selectedAlert.severity === 'critical' ? 'destructive' : 'warning'}>
+                    {selectedAlert.status === 'resolved' ? 'Résolue' : selectedAlert.severity === 'critical' ? 'Critique' : 'Avertissement'}
+                  </Badge>
+                </div>
+                <p className="text-sm text-zinc-300 leading-relaxed">{selectedAlert.details}</p>
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-3">
+                    <span className="text-zinc-400">Confiance IA</span>
+                    <div className="mt-1 font-semibold text-zinc-100">{selectedAlert.confidence}%</div>
+                  </div>
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-3">
+                    <span className="text-zinc-400">Horodatage</span>
+                    <div className="mt-1 font-semibold text-zinc-100">{selectedAlert.time}</div>
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button variant="outline" onClick={() => setSelectedAlert(null)}>Fermer</Button>
+                  {selectedAlert.status !== 'resolved' && (
+                    <Button variant="emerald" onClick={() => handleResolveAlert(selectedAlert.id)}>
+                      Marquer comme résolue
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+          </Modal>
+
+          {/* NEW ENROLLMENT MODAL */}
+          <Modal
+            open={enrollModalOpen}
+            onClose={() => setEnrollModalOpen(false)}
+            title="Nouvel enrôlement"
+            description="Ajouter une identité au répertoire biométrique."
+          >
+            <form onSubmit={handleAddEnrollment} className="space-y-4">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-zinc-300">Nom complet</label>
+                <Input
+                  required
+                  value={newEnrollName}
+                  onChange={(e) => setNewEnrollName(e.target.value)}
+                  placeholder="Ex: Marie-Claire Ondo"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-zinc-300">Département</label>
+                <select
+                  value={newEnrollDept}
+                  onChange={(e) => setNewEnrollDept(e.target.value)}
+                  className="flex h-9 w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+                >
+                  <option>Ingénierie</option>
+                  <option>Sécurité IT</option>
+                  <option>R&D Biométrie</option>
+                  <option>Logistique</option>
+                  <option>Direction</option>
+                </select>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={() => setEnrollModalOpen(false)}>Annuler</Button>
+                <Button type="submit">Enrôler</Button>
+              </div>
+            </form>
+          </Modal>
+
+          {/* INVITE USER MODAL */}
+          <Modal
+            open={inviteModalOpen}
+            onClose={() => setInviteModalOpen(false)}
+            title="Inviter un utilisateur"
+            description="Attribuez un rôle d'accès à la console Sentinelle Admin."
+          >
+            <form onSubmit={handleInviteUser} className="space-y-4">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-zinc-300">Adresse email</label>
+                <Input
+                  type="email"
+                  required
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  placeholder="prenom.nom@sentinelle.io"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-zinc-300">Rôle RBAC</label>
+                <select
+                  value={inviteRole}
+                  onChange={(e) => setInviteRole(e.target.value)}
+                  className="flex h-9 w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+                >
+                  <option>Administrateur</option>
+                  <option>Opérateur</option>
+                  <option>Auditeur</option>
+                </select>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={() => setInviteModalOpen(false)}>Annuler</Button>
+                <Button type="submit">Envoyer l'invitation</Button>
+              </div>
+            </form>
+          </Modal>
+
+          {/* TOAST NOTIFICATION */}
+          {toast && (
+            <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-xl border border-zinc-800 bg-zinc-900/95 px-4 py-3 text-sm text-zinc-100 shadow-2xl backdrop-blur-md">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  toast.tone === 'warning' ? 'bg-amber-500' : 'bg-emerald-500'
+                }`}
+              />
+              <span>{toast.message}</span>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
